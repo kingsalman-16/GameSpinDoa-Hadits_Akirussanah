@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Spin Hafalan Doa & Hadits - Dar El-Iman</title>
+    <!-- Google Fonts untuk font UI premium dan aksara Arab yang jelas -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: radial-gradient(circle at center, #1f1f3a 0%, #0d0d1a 100%);
+            color: #fff;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow-x: hidden;
+            padding: 24px;
+        }
+
+        .header-section {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            color: #e94560;
+            text-shadow: 0 0 15px rgba(233, 69, 96, 0.6);
+            font-weight: 800;
+            font-size: 2.2rem;
+            letter-spacing: 1px;
+            margin-bottom: 6px;
+        }
+
+        .subtitle {
+            color: #8b92b5;
+            font-size: 0.95rem;
+            letter-spacing: 0.5px;
+        }
+
+        /* Container Utama Ruang 3D */
+        .container {
+            position: relative;
+            width: 100%;
+            height: 460px; 
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            perspective: 3500px; /* Diperluas ke 3500px agar pandangan ruang makin dalam & lega */
+            perspective-origin: center 15%; /* Sudut pandang agak sedikit dari atas agar lingkaran terlihat jelas */
+        }
+
+        /* Roda Spinner 3D Carousel */
+        .spinner {
+            position: relative;
+            width: 260px; /* Lebar jangkar disesuaikan dengan lebar kartu baru */
+            height: 160px;
+            transform-style: preserve-3d;
+            transition: transform 0.1s linear; 
+        }
+
+        /* Item Kartu Roda - Jarak Renggang Sempurna & Opacity 100% */
+        .spinner-item {
+            position: absolute;
+            width: 260px; /* Di-scale proporsional agar tidak menabrak kartu sebelahnya */
+            height: 160px;
+            left: 0;
+            top: 0;
+            background: linear-gradient(135deg, #16213e 0%, #0f3460 100%);
+            border: 2px solid rgba(0, 255, 245, 0.5);
+            border-radius: 16px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+            text-align: center;
+            backface-visibility: visible; /* Diubah ke visible agar kartu di sisi belakang lingkaran tetap terlihat jelas dari segala sisi */
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+            opacity: 1 !important; /* Jaminan mutlak tanpa opacity/transparansi */
+            transform-style: preserve-3d;
+            transition: border-color 0.4s, box-shadow 0.4s, transform 0.4s;
+        }
+
+        /* Highlight untuk kartu yang sedang berada tepat di depan */
+        .spinner-item.active-front {
+            border-color: #00fff5;
+            box-shadow: 0 0 20px rgba(0, 255, 245, 0.6);
+        }
+
+        /* Kartu Pemenang Terpilih - Menonjol ke Depan & Berkilau Emas */
+        .spinner-item.winner-glow {
+            border-color: #ffd700 !important;
+            box-shadow: 0 0 40px rgba(255, 215, 0, 0.9) !important;
+            /* Ditambahkan ekstra translateZ (+50px) secara dinamis via class agar maju ke depan penonton saat menang */
+            z-index: 9999 !important;
+        }
+
+        .spinner-item img {
+            width: 40px;
+            height: 40px;
+            margin-bottom: 10px;
+            object-fit: contain;
+            filter: drop-shadow(0 2px 6px rgba(0,255,245,0.3));
+        }
+
+        .spinner-item h3 {
+            font-size: 0.75rem;
+            color: #ffffff;
+            line-height: 1.4;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            display: -webkit-box;
+            -webkit-line-clamp: 4;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            height: 55px;
+        }
+
+        /* Tombol Kontrol */
+        .button-group {
+            margin-top: 15px;
+            display: flex;
+            gap: 20px;
+            z-index: 10;
+        }
+
+        .btn {
+            padding: 15px 45px;
+            font-size: 1rem;
+            font-weight: 700;
+            color: #fff;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        #spin-btn {
+            background: linear-gradient(135deg, #28a745 0%, #1e7e34 100%);
+            box-shadow: 0 6px 20px rgba(40, 167, 69, 0.4);
+        }
+
+        #spin-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(40, 167, 69, 0.5);
+            filter: brightness(1.1);
+        }
+
+        #stop-btn {
+            background: linear-gradient(135deg, #dc3545 0%, #bd2130 100%);
+            box-shadow: 0 6px 20px rgba(220, 53, 69, 0.4);
+        }
+
+        #stop-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(220, 53, 69, 0.5);
+            filter: brightness(1.1);
+        }
+
+        .btn:disabled {
+            background: #34495e !important;
+            box-shadow: none !important;
+            cursor: not-allowed;
+            opacity: 0.3;
+            transform: none !important;
+        }
+
+        /* Box Penampil Detail Ayat */
+        .display-box {
+            margin-top: 30px;
+            width: 100%;
+            max-width: 850px;
+            background: rgba(22, 33, 62, 0.85);
+            border-radius: 20px;
+            border-top: 5px solid #00fff5;
+            padding: 30px;
+            height: 250px; 
+            max-height: 250px;
+            overflow-y: auto;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .display-box::-webkit-scrollbar {
+            width: 6px;
+        }
+        .display-box::-webkit-scrollbar-thumb {
+            background-color: #0f3460;
+            border-radius: 10px;
+        }
+
+        .out-title {
+            font-size: 0.95rem;
+            color: #00fff5;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            margin-bottom: 16px;
+            text-transform: uppercase;
+            text-align: center;
+            background: rgba(0, 255, 245, 0.1);
+            padding: 6px 20px;
+            border-radius: 30px;
+        }
+
+        .arabic-text {
+            font-family: 'Amiri', serif;
+            font-size: 2rem;
+            direction: rtl;
+            color: #ffd700;
+            line-height: 3.4rem;
+            text-align: center;
+            font-weight: 700;
+            width: 100%;
+        }
+
+        .spinning-placeholder {
+            font-family: 'Plus Jakarta Sans', sans-serif !important;
+            font-size: 1.2rem !important;
+            color: #8b92b5 !important;
+            direction: ltr !important;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header-section">
+        <h1>HAFALAN DO'A & HADITS</h1>
+        <p class="subtitle">SDIT 1 DAR EL-IMAN</p>
+    </div>
+
+    <div class="container">
+        <!-- Spinner 3D otomatis diposisikan melingkar sempurna oleh JS -->
+        <div class="spinner" id="spinner" style="transform: rotateY(0deg);"></div>
+    </div>
+
+    <div class="button-group">
+        <button class="btn" id="spin-btn" onclick="startSpin()">SPIN</button>
+        <button class="btn" id="stop-btn" onclick="stopSpin()" disabled>STOP</button>
+    </div>
+
+    <!-- Papan Penampil Detail Ayat/Doa (Sinkron Sempurna) -->
+    <div class="display-box" id="display-box">
+        <div class="out-title" id="out-title">SISTEM SIAP</div>
+        <div class="arabic-text" id="out-arabic">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
+    </div>
+
+    <script>
+        // Database 30 Materi Hafalan
+        const dataMateri = [
+            { judul: "HADITS IRINGI PERBUATAN BURUK DENGAN KEBAIKAN", arab: "اِتَّقِ اللَّهَ حَيْثُمَا كُنْتَ .وَأَتْبِعِ السَّيِّئَةَ الْحَسَنَةَ تَمْحُهَاَخَالِقِ النَّاسَ بِخُلُقٍ حَسَن" },
+            { judul: "HADITS SYIRIK KHOFI ATAU SYIRIK KECIL", arab: "اَلشِّرْكُ الْخَفِيُّ .أَنْ يَقُومَ الرَّجُلُ يُصَلِّي  فَيُزَيِّنُ صَلَاتَهُِمَا يَرَى مِنْ نَظَرِ رَجُل" },
+            { judul: "HADITS KEUTAMAAN WAFAT DI ATAS TAUHID", arab: "مَنْ مَاتَ لاَ يُشْرِكُ بِاللَّهِ شَيْئًا دَخَلَ الْجَنَّةَ .وَمَنْ مَاتَ يُشْرِكُ بِاللَّهِ شَيْئًا دَخَلَ النَّار" },
+            { judul: "HADITS DOSA SELALU MENGALIR MESKIPUN SUDAH WAFAT", arab: "وَمَنْ دَعَا إِلَى ضَلَالَةٍ. كَانَ عَلَيْهِ مِنَ الْإِثْمِ .مِثْلُ آثَامِ مَنْ تَبِعَهُ لَا يَنْقُصُ ذَلِكَ مِنْ آثَامِهِمْ شَيْئًا" },
+            { judul: "HADITS TERHALANGNYA TAUBAT PELAKU BID’AH", arab: "إِنَّ اللَّهَ حَجَبَ التَّوْبَةَ عَنْ كُلِّ صَاحِبِ بِدْعَةٍ .حَتَّى يَدَعُ بِدْعَتَه" },
+            { judul: "HADITS BALASAN BAGI PENUNTUT ILMU AGAMA", arab: "مَنْ سَلَكَ طَرِيقًا يَلْتَمِسُ فِيهِ عِلْمًا. سَهَّلَ اللَّهُ لَهُ بِهِ طَرِيقًا إِلَى الْجَنَّة" },
+            { judul: "HADITS SEDEKAH DENGAN CARA CARA TERBAIK", arab: "وَرَجُلٌ تَصَدَّقَ بِصَدَقَةٍ فَأَخْفَاهَا .حَتَّى لاَ تَعْلَمَ شِمَالُهُ مَا تُنْفِقُ يَمِينُه" },
+            { judul: "HADITS KEWAJIBAN MENCINTAI RASULULLAH ﷺ", arab: "لَا يُؤْمِنُ أَحَدُكُمْ .حَتَّى أَكُونَ أَحَبَّ إِلَيْهِ مِنْ وَلَدِهِ وَوَالِدِهِ وَالنَّاسِ أَجْمَعِين" },
+            { judul: "HADITS PERBANDINGAN DUNIA DENGAN AKHIRAT", arab: "مَا الدُّنْيَا فِي الْآخِرَةِ .إِلاَّ مِثْلُ مَا يَجْعَلُ أَحدُكُمْ أُصْبُعَهُ فِي الْيَمِّ . فَلْيَنْظُرْ بِمَ يَرْجِع" },
+            { judul: "HADITS KEUTAMAAN RUTIN BERAMAL SHOLEH", arab: "إِذَا مَرِضَ الْعَبْدُ أَوْ سَافَرَ .كُتِبَ لَهُ مِثْلُ مَا كَانَ يَعْمَلُ مُقِيمًا صَحِيحًا" },
+            { judul: "HADITS URUTAN RUKUN ISLAM", arab: "بُنِيَ الْإسْلَامُ علَى خَمْسٍ شَهَادَةِ أَنْ لاَّ إلَهَ إلَّا اللَّهُ .وأَنَّ مُحَمَّدًا عَبْدُهُ ورَسُولُهُ. وإقَامِ الصَّلاَةِ. وإِيْتَاءِ Zَكَاةِ .وصَوْمِ رَمَضانَ وحَجِّ الْبَيْت" },
+            { judul: "HADITS URUTAN RUKUN IMAN", arab: "أَنْ تُؤْمِنَ بِاللَّهِ. وَمَلاَئِكَتِهِ .وَكُتُبِهِ .وَرُسُلِهِ .وَالْيَوْمِ الْآخِرِ. وَتُؤْمِنَ بِالْقَدَرِ خَيْرِهِ وَشَرِّه" },
+            { judul: "HADITS ANCAMAN BAGI BERDUSTA ATAS NAMA NABI ﷺ", arab: "إِنَّ كَذِبًا عَلَىَّ لَيْسَ كَكَذِبٍ عَلَى أَحَدٍ مَنْ كَذَبَ عَلَىَّ مُتَعَمِّدًا فَلْيَتَبَوَّأْ مَقْعَدَهُ مِنَ النَّارِ" },
+            { judul: "HADITS HARAMNYA ZINA, KHAMAR, ALAT-ALAT MUSIK", arab: "لَيَكُوْنَنَّ مِنْ أُمَّتِيْ أَقْوَامٌ يَسْتَحِلُّوْنَ الْحِرَ ، وَالْـحَرِيْرَ ، وَالْخَمْرَ ، وَالْـمَعَازِفَ" },
+            { judul: "HADITS HARAMNYA BERSENTUHAN YANG BUKAN MAHRAM", arab: "لَأَنْ يُطْعَنَ فِي رَأْسِ رَجُلٍ بِمِخْيَطٍ مِنْ حَدِيدٍ. خَيْرٌ لَهُ مِنْ أَنْ يَمَسَّ امْرَأَةً لا تَحِلُّ Lَهُ" },
+            { judul: "DOA MALAM LAILATUL QADAR", arab: "اَللَّهُمَّ إِنَّكَ عُفُوٌّ تُحِبُّ الْعَفْوَ فَاعْفُ عَنِّي" },
+            { judul: "DOA MEMOHON ANAK YANG SHOLEH", arab: "رَبِّ هَبْ Lِيْ مِنَ الصّٰلِحِيْنَ" },
+            { judul: "DOA SETELAH ADZAN", arab: "اَللَّهُمَّ رَبَّ هَذِهِ الدَّعْوَةِ التَّآمَّةِ.وَالصَّلاَةِ الْقَآئِمَةِ .آتِ مُحَمَّدًا الْوَسِيلَةَ وَالفَضِيلَةَ.وَابْعَثْهُ مَقَامًا مَّحْمُودًا الَّذِي وَعَدتَّهُ" },
+            { judul: "DOA KETIKA SUJUD TILAWAH", arab: "سَجَدَ وَجْهِىَ لِلَّذِى خَلَقَهُ وَشَقَّ سَمْعَهُ وَبَصَرَهُ بِحَوْLِهِ وَقُوَّتِهِ فَتَبَارَكَ اللَّهُ أَحْسَنُ الْخَالِقِينَ" },
+            { judul: "DOA MENJENGUK ORANG YANG SAKIT", arab: "اَللَّهُمَّ رَبَّ النَّاسِ مُذْهِبَ الْبَاسِ اِشْفِ .أَنْتَ الشَّافِى لاَ شَافِىَ إِلاَّ أَنْتَ شِفَاءً لاَ يُغَادِرُ سَقَمًا" },
+            { judul: "DOA BERLINDUNG DARI AMAL YANG BURUK", arab: "اللهُمَّ إِنِّي أَعُوذُ بِكَ مِنْ شَرِّ مَا عَمِلْتُ. وَشَرِّ مَا لَمْ أَعْمَلْ" },
+            { judul: "DOA AGAR PANJANG UMUR DAN LAPANG REZKI", arab: "اَللَّهُمَ أَكْثِرْ مَالِي وَوَلَدِي وَبَارِك| لِي فِيمَا أَعْطَيْتَنِي وَأَطِلْ حَيَاتِي عَلَى طَاعَتِكَ وَأَحْسِنْ عَمَلِي وَاغْفِرْ لِي" },
+            { judul: "DOA MEMOHON BISA MELIHAT WAJAH ALLAH", arab: "اَللَّهُمَّ إِنِّي أَسْأَلُكَ لَذَّةَ النَّظَرِ إِلَى وَجْهِكَ وَالشَّوْقَ إِلَى لِقَائِكَ فِي غَيْرِ ضَرَّاءَ مُضِرَّةٍ وَلَا فِتْنَةٍ مُضِلَّةٍ" },
+            { judul: "DOA BERLINDUNG DARI AKHLAK YANG BURUK", arab: "اَللَّهُمَّ إِنِّى أَعُوذُ بِكَ مِنْ مُنْكَرَاتِ الْأخْلاَقِ وَالْأَعْمَالِ وَالْأَهْوَاءِ" },
+            { judul: "DOA AGAR DITERIMA SEMUA AMAL DAN TAUBAT", arab: "رَبَّنَا تَقَبَّلْ مِنَّا إِنَّكَ أَنْتَ السَّمِيعُ الْعَلِيمُ .وَتُبْ عَلَيْنَا إِنَّكَ أَنْتَ التَّوَّابُ الرَّحِيمُ" },
+            { judul: "DOA AGAR DISAMPAIKAN PADA BULAN RAMADHAN", arab: "اَللَّهُمَّ سَلِّمْنـِي إِلَى رَمَضَانَ وَسَلِّمْ لِـي رَمَضَانَ وَتَسَلَّمْهُ مِنِي مُتَقَبَّلاً" },
+            { judul: "DOA QUNUT WITIR", arab: "اَللَّهُمَّ اهْدِنِى فِيمَنْ هَدَيْتَ .وَعَافِنِى فِيمَنْ عَافَيْتَ. وَتَوَلَّنِى فِيمَنْ تَوَلَّيتَ .وَبَارِكْ لِى فِيمَا أَعْطَيْتَ. وَقِنِى شَرَّ مَا قَضَيْتَ. فَإِنَّكَ تَقْضِى وَلاَ يُقْضَى عَلَيْكَ. وَإِنَّهُ لاَ يَذِلُّ مَنْ وَالَيْتَ. تَبَارَكْتَ رَبَّنَا وَتَعَالَيْتَ" },
+            { judul: "DOA BAGI JENAZAH YANG MASIH KECIL / BELUM BALIGH", arab: "اَللَّهُمَّ اجْعَلْهُ Lَنَا فَرَطًا وَسَلَفًا وَأَجْرًا" },
+            { judul: "DOA DALAM SHOLAT JENAZAH TAKBIR KE 3", arab: "اَللَّهُمَّ اغْفِرْ لَهُ وَارْحَمْهُ وَعَافِهِ وَاعْفُ عَنْهُ وَأَكْرِمْ نُزُلَهُ وَوَسِّعْ مَدْخَلَهُ وَاغْسِلْهُ بِالْمَاءِ وَالثَّلْجِ وَالْبَرَدِ وَنَقِّهِ مِنَ الْخَطَايَا كَمَا يُنَقَّى الثَّوْبُ الْأَبْيَضُ مِنَ الدَّنَسِ وَأَبْدِلْهُ دَارًا خَيْرًا مِنْ دَارِهِ وَأَهْلًا خَيْرًا مِنْ أَهْلِهِ وَزَوْجًا خَيْرًا مِنْ زَوْجِهِ وَأَدْخِلْهُ الْجَنَّةَ وَأَعِذْهُ مِنْ عَذَابِ الْقَبْرِ وَمِنْ عَذَابِ النَّار" },
+            { judul: "DOA DALAM SHOLAT JENAZAH TAKBIR KE 4", arab: "اَللَّهُمَّ لاَ تَحْرِمْنَا أَجْرَهُ وَلاَ تَفْتِنَّ بَعْدَهُ وَاغْفِرْلَناَ وَلَهُ" }
+        ];
+
+        const spinner = document.getElementById('spinner');
+        const spinBtn = document.getElementById('spin-btn');
+        const stopBtn = document.getElementById('stop-btn');
+        
+        let spinInterval = null;
+        let currentRotation = 0;
+        const totalItems = dataMateri.length; 
+        const anglePerItem = 360 / totalItems; 
+        const radiusZ = 850; // Kunci Radius Maksimal sesuai instruksi
+
+        // Injeksi otomatis 30 kartu ke dalam lingkaran 3D dengan kalkulasi rotasi presisi
+        dataMateri.forEach((materi, index) => {
+            const itemAngle = index * anglePerItem;
+            const itemEl = document.createElement('div');
+            itemEl.className = 'spinner-item';
+            itemEl.id = `item-${index}`;
+            
+            // Pengaturan posisi awal melingkar 3D
+            itemEl.style.transform = `rotateY(${itemAngle}deg) translateZ(${radiusZ}px)`;
+            
+            const ringkasJudul = materi.judul.replace("HADITS ", "").replace("DOA ", "");
+            
+            itemEl.innerHTML = `
+                <img src="https://cdn-icons-png.flaticon.com/512/2904/2904843.png" alt="Icon">
+                <h3>${ringkasJudul}</h3>
+            `;
+            spinner.appendChild(itemEl);
+        });
+
+        const items = document.querySelectorAll('.spinner-item');
+
+        // Fungsi pembaca posisi real-time kartu bagian depan layar
+        function updateFrontCardHighlight() {
+            let normalizedAngle = (-currentRotation) % 360;
+            if (normalizedAngle < 0) normalizedAngle += 360;
+            
+            const closestIndex = Math.round(normalizedAngle / anglePerItem) % totalItems;
+            
+            items.forEach((item, index) => {
+                const itemAngle = index * anglePerItem;
+                if (index === closestIndex) {
+                    item.classList.add('active-front');
+                    item.style.transform = `rotateY(${itemAngle}deg) translateZ(${radiusZ}px) scale(1.05)`;
+                } else {
+                    item.classList.remove('active-front');
+                    item.style.transform = `rotateY(${itemAngle}deg) translateZ(${radiusZ}px) scale(1)`;
+                }
+            });
+        }
+
+        function startSpin() {
+            spinBtn.disabled = true;
+            stopBtn.disabled = false;
+
+            // Reset efek sorotan putaran sebelumnya
+            items.forEach((item, index) => {
+                item.classList.remove('winner-glow');
+                item.classList.remove('active-front');
+                const itemAngle = index * anglePerItem;
+                item.style.transform = `rotateY(${itemAngle}deg) translateZ(${radiusZ}px)`;
+            });
+
+            document.getElementById('out-title').innerText = "MENGACAK DATA...";
+            const outArabic = document.getElementById('out-arabic');
+            outArabic.className = 'arabic-text spinning-placeholder';
+            outArabic.innerText = "🌀 Memilih materi hafalan secara acak...";
+
+            spinner.style.transition = "transform 0.1s linear";
+
+            spinInterval = setInterval(() => {
+                currentRotation += 24; // Kecepatan rotasi disesuaikan agar pergerakan halus terpantau mata
+                spinner.style.transform = `rotateY(${currentRotation}deg)`;
+                updateFrontCardHighlight();
+            }, 50);
+        }
+
+        function stopSpin() {
+            clearInterval(spinInterval);
+            stopBtn.disabled = true;
+
+            // Target acak indeks penentu (0-29)
+            const targetIndex = Math.floor(Math.random() * totalItems);
+            
+            // Kalkulasi sudut henti agar kartu tepat menghadap tegak lurus ke depan monitor
+            const targetAngle = - (targetIndex * anglePerItem);
+            
+            // Efek rem perlambatan (ease-out) estetik berdurasi 2.5 detik
+            spinner.style.transition = "transform 2.5s cubic-bezier(0.2, 0.85, 0.25, 1)";
+            
+            // Tambah putaran bonus (+720 derajat) agar transisi melambat natural
+            currentRotation = currentRotation + 720 + (targetAngle - (currentRotation % 360));
+            spinner.style.transform = `rotateY(${currentRotation}deg)`;
+
+            // SINKRONISASI DATA DAN KARTU (Tepat di akhir durasi animasi)
+            setTimeout(() => {
+                items.forEach((item, index) => {
+                    item.classList.remove('active-front');
+                    const itemAngle = index * anglePerItem;
+                    item.style.transform = `rotateY(${itemAngle}deg) translateZ(${radiusZ}px)`;
+                });
+                
+                // Menarik kartu pemenang keluar/maju sedikit ke depan penonton (translateZ + 60px)
+                const winnerCard = document.getElementById(`item-${targetIndex}`);
+                if (winnerCard) {
+                    winnerCard.classList.add('winner-glow');
+                    const winnerAngle = targetIndex * anglePerItem;
+                    winnerCard.style.transform = `rotateY(${winnerAngle}deg) translateZ(${radiusZ + 60}px) scale(1.15)`;
+                }
+
+                // Pengisian Teks Display Bawah - Diambil dari objek index data yang sama persis
+                document.getElementById('out-title').innerText = dataMateri[targetIndex].judul;
+                
+                const outArabic = document.getElementById('out-arabic');
+                outArabic.className = 'arabic-text';
+                outArabic.innerText = dataMateri[targetIndex].arab;
+                
+                spinBtn.disabled = false;
+            }, 2500); 
+        }
+    </script>
+</body>
+</html>
